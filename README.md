@@ -146,6 +146,9 @@ allowlist. MCP clients only need the endpoint URL — they run the OAuth flow
 automatically and log in with Google in the browser. Access is revoked by
 removing an email from the allowlist.
 
+Each client must register its redirect URI and match an entry in the comma-separated
+`OAUTH_ALLOWED_REDIRECT_URIS` list exactly (default when unset or blank: `https://claude.ai/api/mcp/auth_callback`).
+
 ## Usage Examples
 
 Once configured, you can interact with your Paprika recipes through natural language in Claude:

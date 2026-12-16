@@ -67,6 +67,9 @@ CALLBACK_PUBLIC = f"{ISSUER}/oauth/google/callback"
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 ALLOWED_EMAILS = {e.strip().lower() for e in os.getenv("OAUTH_ALLOWED_EMAILS", "").split(",") if e.strip()}
+ALLOWED_REDIRECT_URIS = {
+    uri.strip() for uri in os.getenv("OAUTH_ALLOWED_REDIRECT_URIS", "").split(",") if uri.strip()
+} or {"https://claude.ai/api/mcp/auth_callback"}
 TOKEN_TTL = int(os.getenv("OAUTH_TOKEN_TTL", str(30 * 24 * 3600)))
 MAX_REGISTERED_CLIENTS = 200
 MAX_PENDING_LOGINS = 100
@@ -273,7 +276,8 @@ def _google_routes(provider: PersistentOAuthProvider) -> list[Route]:
         if not (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET and ALLOWED_EMAILS):
             return JSONResponse({"error": "server_misconfigured"}, status_code=500)
         client_id = request.query_params.get("client_id", "")
-        if await provider.get_client(client_id) is None:
+        client = await provider.get_client(client_id)
+        if client is None:
             logger.warning("Rejected /authorize for unregistered client_id=%r", client_id)
             return JSONResponse(
                 {
@@ -281,6 +285,16 @@ def _google_routes(provider: PersistentOAuthProvider) -> list[Route]:
                     "error_description": f"client_id {client_id!r} is not registered; "
                     "register via dynamic client registration (/register) first",
                 },
+                status_code=400,
+            )
+        uris = request.query_params.getlist("redirect_uri")
+        if (
+            len(uris) != 1
+            or uris[0] not in ALLOWED_REDIRECT_URIS
+            or uris[0] not in map(str, client.redirect_uris or [])
+        ):
+            return JSONResponse(
+                {"error": "invalid_request", "error_description": "Expected one allowed redirect_uri registered by this client."},
                 status_code=400,
             )
         _prune_pending()
