@@ -212,6 +212,8 @@ class PersistentOAuthProvider(OAuthAuthorizationServerProvider):
         )
 
     async def load_refresh_token(self, client, refresh_token):
+        if self.email_for_token(refresh_token) not in ALLOWED_EMAILS:
+            return None
         rt = self._refresh.get(refresh_token)
         return rt if rt and rt.client_id == client.client_id else None
 
@@ -243,6 +245,8 @@ class PersistentOAuthProvider(OAuthAuthorizationServerProvider):
         )
 
     async def load_access_token(self, token: str):
+        if self.email_for_token(token) not in ALLOWED_EMAILS:
+            return None
         a = self._access.get(token)
         if a and (a.expires_at is None or a.expires_at > time.time()):
             return a
