@@ -842,6 +842,42 @@ class PaprikaClient:
         self._recipe_index_fingerprint = ""
         return existing_recipe
 
+    async def delete_recipe(self, uid: str) -> Dict[str, Any]:
+        """Move a recipe to Paprika's trash without changing its other fields."""
+        uid = uid.strip()
+        if not uid:
+            raise InvalidArgumentError("Please provide a recipe UID.", missing=["uid"])
+
+        endpoint = f"/sync/recipe/{uid}/"
+        response = await self._make_authenticated_request("GET", endpoint)
+        existing_recipe = response.get("result")
+        if not existing_recipe:
+            raise RecipeNotFoundError(
+                "I can't find a recipe with that ID. It may have been deleted."
+            )
+        if existing_recipe.get("in_trash"):
+            return existing_recipe
+
+        recipe = existing_recipe.copy()
+        recipe["in_trash"] = True
+        recipe["hash"] = self._calculate_hash(recipe)
+        data = aiohttp.FormData()
+        data.add_field(
+            "data", self._gzip_json(recipe), content_type="application/octet-stream", filename="data.gz"
+        )
+
+        response = await self._make_authenticated_request("POST", endpoint, data=data)
+        if not isinstance(response, dict) or not response.get("result"):
+            logger.error("Paprika did not confirm the move to trash for recipe %s", uid)
+            raise PaprikaAPIError(
+                "Paprika returned an unexpected error. I've logged the details."
+            )
+
+        self._recipe_cache[uid] = recipe
+        self._recipe_index_fingerprint = ""
+        logger.info("Moved recipe %s to trash", uid)
+        return recipe
+
     @staticmethod
     def _fingerprint_index(index: List[Dict[str, Any]]) -> str:
         """Compute a stable fingerprint over the (uid, hash) pairs of the

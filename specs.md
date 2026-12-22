@@ -297,6 +297,19 @@ Catch-all for any other non-2xx Paprika response (e.g. 5xx, malformed JSON). The
 - Server strictly matches the item and syncs the updated aisle.
 - **Assistant:** "Updated *eggs* to aisle *Dairy*."
 
+### Scenario 15 — Moving a recipe to trash
+
+> **User:** "Delete the tomato soup recipe."
+
+- LLM calls `list_recipes` with `query="tomato soup"` and `names_only=true`. If several recipes match, it asks which one to remove.
+- LLM calls `delete_recipe` with the selected recipe's exact `uid`. The tool does no name matching.
+- **Assistant:** "Tomato soup is in Paprika's trash. You can restore it in the Paprika app."
+
+#### `delete_recipe` tool contract
+
+- A blank UID returns `invalid_argument`. An unknown UID returns `recipe_not_found`.
+- The server fetches the full recipe. If it's already in the trash, the call succeeds without a write. Otherwise, the server syncs it with only `in_trash` and `hash` changed. There is no permanent delete.
+- If the sync response lacks a truthy `result`, the server returns `paprika_error` and leaves the cache unchanged. On success, the tool reports the recipe name, UID, and how to restore it.
 
 ## MCP Client Requirements & Transport Protocols
 
