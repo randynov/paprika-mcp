@@ -4,7 +4,7 @@ Paprika MCP server.
 Exposes recipe + grocery tools for voice agents (or any MCP client) backed by a
 Paprika account:
 
-  - create_recipe / update_recipe / update_recipe_partial
+  - create_recipe / update_recipe / update_recipe_partial / delete_recipe
   - list_recipes
   - get_groceries / add_grocery_item / remove_grocery_item
   - GetUsageStats (audit read-back)
@@ -214,6 +214,23 @@ async def update_recipe_partial(
     }
     result = await _client_or_raise().update_recipe_partial(uid=uid, **fields)
     return f"Successfully updated recipe '{result['name']}' (partial update)"
+
+
+@mcp.tool()
+@audit.audited("delete_recipe")
+@_tool_errors
+async def delete_recipe(
+    uid: Annotated[str, Field(description="Exact recipe UID from list_recipes. No name matching.")],
+) -> str:
+    """Move a recipe to Paprika's trash. You can restore it in the Paprika app.
+
+    This is not a permanent delete.
+    """
+    result = await _client_or_raise().delete_recipe(uid=uid)
+    return (
+        f"Recipe '{result['name']}' (UID: {result['uid']}) is in Paprika's trash. "
+        "You can restore it in the Paprika app."
+    )
 
 
 @mcp.tool()

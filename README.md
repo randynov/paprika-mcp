@@ -202,6 +202,7 @@ Remove choco from my grocery list.
 | `create_recipe` | Create a new recipe with all details |
 | `update_recipe` | Complete recipe update (all fields) |
 | `update_recipe_partial` | Update only specified fields |
+| `delete_recipe` | Move a recipe to Paprika's trash using its exact UID from `list_recipes`. You can restore it in the Paprika app. |
 | `list_recipes` | List all recipes with ingredients and details. Served from a hash-validated in-memory cache so repeated calls are fast and stay under Paprika's per-IP rate limit (see `specs.md` → "Recipe cache"). The cache is warmed in the background at server startup. |
 | `get_groceries` | List unchecked grocery items on the Paprika grocery list (set `include_purchased=true` to include checked items) |
 | `add_grocery_item` | Add a new item to the Paprika grocery list. Automatically assigns an appropriate aisle/category (based on user history and keywords) so items are never uncategorized. |
@@ -332,6 +333,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - The MCP community for documentation and examples
 
 ## Changelog
+
+### Unreleased
+- Added `delete_recipe` to move recipes to Paprika's trash without permanently deleting them.
 
 ### v1.3.0 (2026-10-03)
 - **Home Assistant compatibility**: Added automatic JSON Schema definition inlining (`_inline_schema_defs`) across all FastMCP tools. Resolves Pydantic `$defs` / `$ref` structures into self-contained schemas, fixing the `ValueError: Invalid schema, missing type` crash during Home Assistant's `voluptuous-openapi` schema conversion on setup.
